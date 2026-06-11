@@ -1,0 +1,45 @@
+.DS_Store
+*~
+*.orig
+
+# Build outputs
+build/
+build-*/
+.build/
+DerivedData/
+target/
+
+# VLC and plugin artifacts
+*.dylib
+*.so
+*.la
+*.lo
+*.lo?
+*.o
+*.pc
+*.trs
+plugins.dat
+vlc
+vlc.exe
+qvlc
+cvlc
+rvlc
+svlc
+
+# Packages and app bundles
+*.app
+*.dmg
+*.pkg
+*.zip
+
+# Local evidence and logs
+logs/
+evidence/
+artifacts/
+*.log
+*.f32
+*.f32.gz
+
+# SwiftPM
+.swiftpm/
+Package.resolved
