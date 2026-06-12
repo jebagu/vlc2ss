@@ -24,6 +24,7 @@ struct RootView: View {
     @State private var productionProbeMessage = "not checked"
     @State private var isProbingProductionRoute = false
     @State private var lastAutoProductionProbeSignature = ""
+    @State private var lastAutoProductionActivationSignature = ""
     @State private var monitorProbeResult: RendererProductionProbeResult?
     @State private var monitorProbeMessage = "not checked"
     @State private var isProbingMonitorRoute = false
@@ -216,6 +217,7 @@ struct RootView: View {
             productionProbeResult = nil
             productionProbeMessage = poller.snapshot.providerID.isEmpty ? "no provider" : "probe required"
             lastAutoProductionProbeSignature = ""
+            lastAutoProductionActivationSignature = ""
             AppLogger.shared.info(category: "active-profile", "Saved active profile at \(activeProfileStore.profileURL.path).")
             activeProfileControlMessage = poller.snapshot.providerID.isEmpty ? "no provider" : "saved locally"
             runAutoOutputCoordinator()
@@ -237,6 +239,7 @@ struct RootView: View {
             productionProbeResult = nil
             productionProbeMessage = "no provider"
             lastAutoProductionProbeSignature = ""
+            lastAutoProductionActivationSignature = ""
             monitorProbeResult = nil
             monitorProbeMessage = "no provider"
             routeTestResult = nil
@@ -272,22 +275,31 @@ struct RootView: View {
             snapshot: poller.snapshot,
             productionProbe: productionProbeResult
         )
-        guard state.action == .probeProduction else {
-            return
-        }
         let signature = [
             poller.snapshot.providerID,
             activeProfile.productionCoreAudioDeviceUID,
             "\(activeProfile.productionOutputChannelStart)",
             "\(activeProfile.productionOutputChannelCount)"
         ].joined(separator: "|")
-        guard !signature.isEmpty,
-              signature != lastAutoProductionProbeSignature,
-              !isProbingProductionRoute else {
+        switch state.action {
+        case .probeProduction:
+            guard !signature.isEmpty,
+                  signature != lastAutoProductionProbeSignature,
+                  !isProbingProductionRoute else {
+                return
+            }
+            lastAutoProductionProbeSignature = signature
+            probeProductionRoute()
+        case .activateProduction:
+            guard !signature.isEmpty,
+                  signature != lastAutoProductionActivationSignature else {
+                return
+            }
+            lastAutoProductionActivationSignature = signature
+            activateProductionRoute()
+        default:
             return
         }
-        lastAutoProductionProbeSignature = signature
-        probeProductionRoute()
     }
 
     private func applyActiveProfile() {
@@ -389,6 +401,7 @@ struct RootView: View {
                         activeProfileControlState = state
                         productionProbeResult = probeResult
                         productionProbeMessage = gateDecision.message
+                        runAutoOutputCoordinator()
                     }
                 }
             } catch {
@@ -398,6 +411,47 @@ struct RootView: View {
                     if poller.snapshot.providerID == providerID {
                         productionProbeResult = nil
                         productionProbeMessage = error.localizedDescription
+                    }
+                }
+            }
+        }
+    }
+
+    private func activateProductionRoute() {
+        let providerID = poller.snapshot.providerID
+        guard !providerID.isEmpty else {
+            return
+        }
+        AppLogger.shared.notice(
+            category: "production-activation",
+            "Requesting automatic production route activation for provider \(providerID)."
+        )
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let state = try RendererControlClient(providerID: providerID).activateProductionRoute()
+                AppLogger.shared.info(
+                    category: "production-activation",
+                    "Production activation request completed: restartRequested=\(state.restartRequested)."
+                )
+                DispatchQueue.main.async {
+                    if poller.snapshot.providerID == providerID {
+                        activeProfileControlState = state
+                        if let probeResult = state.productionProbeResult {
+                            productionProbeResult = probeResult
+                            let gateDecision = VLC2SSPhysicalOutputProbeGate.evaluate(
+                                profile: activeProfile,
+                                probe: probeResult
+                            )
+                            productionProbeMessage = gateDecision.message
+                        }
+                        activeProfileControlMessage = state.restartRequested ? "activation requested" : "ready"
+                    }
+                }
+            } catch {
+                AppLogger.shared.error(category: "production-activation", "Production activation failed: \(error.localizedDescription)")
+                DispatchQueue.main.async {
+                    if poller.snapshot.providerID == providerID {
+                        activeProfileControlMessage = error.localizedDescription
                     }
                 }
             }

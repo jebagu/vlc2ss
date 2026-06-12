@@ -175,6 +175,10 @@ int vlc2ss_backend_coreaudio_open(const vlc2ss_backend_config_t *config,
     if (config == NULL)
         return VLC_EGENERIC;
 
+    if (!config->coreaudio_output_enabled)
+        return CoreAudioGuardedOpen(config, NULL, "guarded",
+                                    "coreaudio_output_disabled", backend);
+
     vlc2ss_coreaudio_probe_request_t request = {
         .route_name = "production",
         .device_uid = config->production_coreaudio_device_uid,

@@ -215,7 +215,8 @@ static void format_coreaudio_probe_state(vlc2ss_control_server_t *server,
                                          char *response,
                                          size_t response_size,
                                          const char *route,
-                                         const vlc2ss_coreaudio_probe_result_t *result)
+                                         const vlc2ss_coreaudio_probe_result_t *result,
+                                         bool restart_requested)
 {
     char device_uid[128];
     char device_name[128];
@@ -245,7 +246,7 @@ static void format_coreaudio_probe_state(vlc2ss_control_server_t *server,
              result->format_facts_ready ? 1 : 0, device_name_snapshot,
              result->name_snapshot_match ? 1 : 0, result->channel_start,
              result->channel_count, message);
-    format_state(server, response, response_size, prefix, false);
+    format_state(server, response, response_size, prefix, restart_requested);
 }
 
 static void format_backend_diagnostics_state(
@@ -383,7 +384,30 @@ static void handle_command(vlc2ss_control_server_t *server, const char *request,
         }
 
         format_coreaudio_probe_state(server, response, response_size,
-                                     "production", &result);
+                                     "production", &result, false);
+        return;
+    }
+
+    if (!strcmp(command, "activate_production_route")) {
+        vlc2ss_coreaudio_probe_result_t result;
+        int ret = server->probe_production_route != NULL
+                    ? server->probe_production_route(server->userdata,
+                                                     &result)
+                    : VLC_EGENERIC;
+        if (ret != VLC_SUCCESS) {
+            snprintf(response, response_size,
+                     "error message=activate_production_route_probe_failed\n");
+            return;
+        }
+
+        bool restart_requested = false;
+        if (result.ready && server->restart_output != NULL) {
+            server->restart_output(server->userdata);
+            restart_requested = true;
+        }
+        format_coreaudio_probe_state(server, response, response_size,
+                                     "production", &result,
+                                     restart_requested);
         return;
     }
 
@@ -400,7 +424,7 @@ static void handle_command(vlc2ss_control_server_t *server, const char *request,
         }
 
         format_coreaudio_probe_state(server, response, response_size,
-                                     "monitor", &result);
+                                     "monitor", &result, false);
         return;
     }
 

@@ -233,6 +233,10 @@ public struct RendererControlClient {
         try sendAndParse(command: "probe_production_route")
     }
 
+    public func activateProductionRoute() throws -> RendererControlState {
+        try sendAndParse(command: "activate_production_route")
+    }
+
     public func probeMonitorRoute() throws -> RendererControlState {
         try sendAndParse(command: "probe_monitor_route")
     }

@@ -105,6 +105,18 @@ final class RendererControlTests: XCTestCase {
         XCTAssertEqual(result.message, "insufficient_output_channels")
     }
 
+    func testProductionActivationReplyParsing() throws {
+        let state = try RendererControlClient.parseReply(
+            "ok coreaudio_probe=1 probe_route=production probe_state=ready probe_ready=1 physical_proof=0 probe_device_uid=coreaudio-prod-a probe_device_name=Production_Device probe_output_channels=32 probe_output_buffers=1 probe_max_channels_per_buffer=32 probe_nominal_sample_rate=48000.00 probe_sample_rate_match=1 probe_format_facts_ready=1 probe_start=0 probe_count=31 message=coreaudio_capability_ok active_renderer=equal_mono_31 requested_renderer=auto restart_required=0 restart_requested=1\n"
+        )
+
+        let result = try XCTUnwrap(state.productionProbeResult)
+        XCTAssertTrue(result.ready)
+        XCTAssertEqual(result.deviceUID, "coreaudio-prod-a")
+        XCTAssertEqual(result.channelRangeDescription, "ch 1-31")
+        XCTAssertTrue(state.restartRequested)
+    }
+
     func testMonitorProbeReplyParsing() throws {
         let state = try RendererControlClient.parseReply(
             "ok coreaudio_probe=1 probe_route=monitor probe_state=ready probe_ready=1 physical_proof=0 probe_device_uid=monitor-preview probe_device_name=Monitor_Preview probe_output_channels=2 probe_output_buffers=1 probe_max_channels_per_buffer=2 probe_nominal_sample_rate=48000.00 probe_sample_rate_match=1 probe_format_facts_ready=1 probe_start=0 probe_count=2 message=coreaudio_capability_ok active_renderer=equal_mono_31 requested_renderer=auto restart_required=0 restart_requested=0\n"

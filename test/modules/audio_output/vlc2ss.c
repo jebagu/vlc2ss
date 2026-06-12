@@ -2838,9 +2838,7 @@ static void test_coreaudio_backend_fail_closed(void)
     assert(diagnostics.dry_run);
     assert(!diagnostics.stream_open);
     assert(!strcmp(diagnostics.state, "guarded"));
-    assert(!strcmp(diagnostics.message, "device_not_found") ||
-           !strcmp(diagnostics.message, "coreaudio_stream_device_not_found") ||
-           !strcmp(diagnostics.message, "coreaudio_probe_failed"));
+    assert(!strcmp(diagnostics.message, "coreaudio_output_disabled"));
     vlc2ss_backend_destroy(backend);
     backend = NULL;
 

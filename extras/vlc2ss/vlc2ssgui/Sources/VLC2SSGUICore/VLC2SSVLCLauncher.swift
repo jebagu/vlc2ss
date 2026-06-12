@@ -10,7 +10,6 @@ public enum VLC2SSOutputMode: String, Equatable, Sendable {
             return [
                 "--aout=vlc2ss",
                 "--vlc2ss-output=coreaudio",
-                "--vlc2ss-enable-coreaudio-output",
                 "--vlc2ss-enable-physical-monitor-output",
             ]
         case .physicalCoreAudio:

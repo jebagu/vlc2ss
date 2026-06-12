@@ -5,7 +5,6 @@ final class VLC2SSVLCLauncherTests: XCTestCase {
     private let expectedSafeAttachLaunchArguments = [
         "--aout=vlc2ss",
         "--vlc2ss-output=coreaudio",
-        "--vlc2ss-enable-coreaudio-output",
         "--vlc2ss-enable-physical-monitor-output",
     ]
     private let expectedPhysicalCoreAudioLaunchArguments = [
